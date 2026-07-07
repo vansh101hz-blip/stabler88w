@@ -59,7 +59,8 @@ static void rtw8723d_force_primary_path(struct rtw_dev *rtwdev)
 	 * choice explicit in the log.
 	 */
 	val32 = rtw_read32(rtwdev, REG_CCK_ANT_SEL_11N);
-	rtw_write32_mask(rtwdev, REG_CCK_ANT_SEL_11N, 0x0f000000, 0xf);
+	/* Ensure value is shifted to match the high-bit mask (0x0f000000). */
+	rtw_write32_mask(rtwdev, REG_CCK_ANT_SEL_11N, 0x0f000000, 0x0f000000);
 	val32 = rtw_read32(rtwdev, REG_CCK_ANT_SEL_11N);
 
 	rtw_dbg(rtwdev, RTW_DBG_RFK,
