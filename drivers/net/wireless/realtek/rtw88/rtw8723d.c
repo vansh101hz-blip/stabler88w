@@ -42,6 +42,31 @@
 #define WLAN_LTR_CTRL1		0xCB004010
 #define WLAN_LTR_CTRL2		0x01233425
 
+/* Force the RTL8723D card to use the primary fixed RF path for this macOS
+ * port.  Windows exposes AntDiv/EnableAntDet as disabled and the shared
+ * antenna configuration is fixed, so relying on the generic path-diversity
+ * logic can leave the chip on a suboptimal path.  Logging the selection makes
+ * it easy to confirm which path the chip actually uses during init.
+ */
+static void rtw8723d_force_primary_path(struct rtw_dev *rtwdev)
+{
+	const char *path_name = "primary";
+	u32 val32;
+
+	/* Keep the chip on the primary fixed path by writing the same antenna
+	 * selector bits used by the native 8723D IQK setup.  This avoids the
+	 * generic path-diversity behavior for this single-band card and makes the
+	 * choice explicit in the log.
+	 */
+	val32 = rtw_read32(rtwdev, REG_CCK_ANT_SEL_11N);
+	rtw_write32_mask(rtwdev, REG_CCK_ANT_SEL_11N, 0x0f000000, 0xf);
+	val32 = rtw_read32(rtwdev, REG_CCK_ANT_SEL_11N);
+
+	rtw_dbg(rtwdev, RTW_DBG_RFK,
+		"[8723D] forcing fixed %s RF path (reg=0x%08x, efuse=0x%02x)\n",
+		path_name, val32, rtwdev->efuse.bt_setting);
+}
+
 static const u32 rtw8723d_ofdm_swing_table[] = {
 	0x0b40002d, 0x0c000030, 0x0cc00033, 0x0d800036, 0x0e400039, 0x0f00003c,
 	0x10000040, 0x11000044, 0x12000048, 0x1300004c, 0x14400051, 0x15800056,
@@ -134,6 +159,7 @@ static void rtw8723d_phy_set_param(struct rtw_dev *rtwdev)
 	rtw_write8(rtwdev, REG_MAX_AGGR_NUM, WLAN_MAX_AGG_NR);
 	rtw_write8(rtwdev, REG_AMPDU_MAX_TIME, WLAN_AMPDU_MAX_TIME);
 	rtw_write8(rtwdev, REG_LEDCFG2, WLAN_ANT_SEL);
+	rtw8723d_force_primary_path(rtwdev);
 
 	rtw_write32(rtwdev, REG_LTR_IDLE_LATENCY, WLAN_LTR_IDLE_LAT);
 	rtw_write32(rtwdev, REG_LTR_ACTIVE_LATENCY, WLAN_LTR_ACT_LAT);
